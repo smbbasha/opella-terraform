@@ -19,29 +19,29 @@ Tests: `terraform init -backend=false && terraform test`
 | Name | Version |
 |------|---------|
 | terraform | >= 1.6.0 |
-| azurerm | >= 4.20, < 5.0 |
+| azurerm | >= 4.20, < 5.16 |
 
 ## Providers
 
 | Name | Version |
 |------|---------|
-| azurerm | >= 4.20, < 5.0 |
+| azurerm | >= 4.20, < 5.16 |
 
 ## Resources
 
 | Name | Type |
 |------|------|
-| azurerm_linux_web_app.this | resource |
-| azurerm_monitor_diagnostic_setting.web_app | resource |
-| azurerm_private_endpoint.this | resource |
-| azurerm_service_plan.this | resource |
+| [azurerm_linux_web_app.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_web_app) | resource |
+| [azurerm_monitor_diagnostic_setting.web_app](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_diagnostic_setting) | resource |
+| [azurerm_private_endpoint.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_endpoint) | resource |
+| [azurerm_service_plan.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/service_plan) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | application_insights_connection_string | Application Insights connection string. | `string` | n/a | yes |
-| application_stack | Runtime. Exactly one of python_version, node_version, dotnet_version or docker_image_name. | `object({ python_version = optional(string), node_version = optional(string), dotnet_version = optional(string), docker_image_name = optional(string), docker_registry_url = optional(string) })` | n/a | yes |
+| application_stack | Runtime. Exactly one of python_version, node_version, dotnet_version or docker_image_name. | ```object({ python_version = optional(string) node_version = optional(string) dotnet_version = optional(string) docker_image_name = optional(string) docker_registry_url = optional(string) })``` | n/a | yes |
 | integration_subnet_id | Subnet delegated to Microsoft.Web/serverFarms for outbound VNet integration. | `string` | n/a | yes |
 | location | Azure region. | `string` | n/a | yes |
 | log_analytics_workspace_id | Workspace that receives the diagnostic logs. | `string` | n/a | yes |
@@ -52,7 +52,7 @@ Tests: `terraform init -backend=false && terraform test`
 | service_plan_name | Name of the App Service plan. | `string` | n/a | yes |
 | sku_name | App Service plan SKU. | `string` | n/a | yes |
 | app_settings | Application settings. Use Key Vault references for secrets. | `map(string)` | `{}` | no |
-| diagnostic_log_categories | App Service log categories sent to Log Analytics. | `list(string)` | `["AppServiceHTTPLogs", "AppServiceConsoleLogs", "AppServiceAppLogs", "AppServiceAuditLogs", "AppServiceIPSecAuditLogs", "AppServicePlatformLogs"]` | no |
+| diagnostic_log_categories | App Service log categories sent to Log Analytics. | `list(string)` | ```[ "AppServiceHTTPLogs", "AppServiceConsoleLogs", "AppServiceAppLogs", "AppServiceAuditLogs", "AppServiceIPSecAuditLogs", "AppServicePlatformLogs" ]``` | no |
 | health_check_path | Health probe path. | `string` | `"/healthz"` | no |
 | minimum_tls_version | Lowest TLS version accepted by the app and its SCM site. | `string` | `"1.2"` | no |
 | public_network_access_enabled | Allow traffic from the internet. | `bool` | `false` | no |
