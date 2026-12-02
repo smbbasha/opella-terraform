@@ -1,0 +1,21 @@
+.terraform/
+# Lock files belong to root configurations, not to reusable modules.
+modules/**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Personal overrides. terraform.tfvars is the shared config and is committed.
+*.auto.tfvars
+*.local.tfvars
+
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc

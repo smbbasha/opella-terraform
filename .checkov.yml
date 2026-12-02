@@ -1,0 +1,8 @@
+# Checks that don't apply are skipped inline, next to the resource, with the reason.
+# Nothing is skipped globally.
+framework:
+  - terraform
+compact: true
+quiet: true
+skip-path:
+  - .terraform

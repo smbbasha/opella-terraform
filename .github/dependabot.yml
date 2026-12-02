@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: terraform
+    directories:
+      - /
+      - /modules/network
+      - /modules/linux_vm
+      - /modules/storage_account
+      - /modules/web_app
+    schedule:
+      interval: weekly
+    groups:
+      providers:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

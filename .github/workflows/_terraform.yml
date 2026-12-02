@@ -1,0 +1,132 @@
+# Reusable: plan or apply one environment/region.
+# Called by ci.yml (plan), deploy.yml (plan + apply) and drift.yml (plan).
+name: terraform-run
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: dev, prod, ...
+        type: string
+        required: true
+      region:
+        description: eastus, westeurope, ...
+        type: string
+        required: true
+      action:
+        description: plan or apply
+        type: string
+        required: true
+      fail_on_changes:
+        description: Fail when the plan is not empty (drift detection).
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TERRAFORM_VERSION: "1.10.5"
+
+jobs:
+  run:
+    name: ${{ inputs.action }} ${{ inputs.environment }}/${{ inputs.region }}
+    runs-on: ubuntu-latest
+    # Plans use "<env>-plan" (no approval needed). Applies use "<env>", where
+    # GitHub environment protection rules can require reviewers.
+    environment: ${{ inputs.action == 'apply' && inputs.environment || format('{0}-plan', inputs.environment) }}
+    concurrency:
+      group: tfstate-${{ inputs.environment }}-${{ inputs.region }}
+      cancel-in-progress: false
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_tenant_id: ${{ vars.AZURE_TENANT_ID }}
+      TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
+      VAR_FILE: environments/${{ inputs.environment }}/${{ inputs.region }}.tfvars
+      PLAN_ARTIFACT: tfplan-${{ inputs.environment }}-${{ inputs.region }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      # Local runs keep state on disk; the pipeline uses one remote state file per
+      # environment and region. *_override.tf files are git-ignored.
+      - name: Configure remote state
+        run: |
+          cat > backend_override.tf <<'EOF'
+          terraform {
+            backend "azurerm" {}
+          }
+          EOF
+
+      - name: terraform init
+        run: |
+          terraform init \
+            -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}" \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}" \
+            -backend-config="container_name=${{ vars.TFSTATE_CONTAINER }}" \
+            -backend-config="key=${{ inputs.environment }}/${{ inputs.region }}.tfstate" \
+            -backend-config="use_azuread_auth=true" \
+            -backend-config="use_oidc=true"
+
+      - name: terraform plan
+        if: inputs.action == 'plan'
+        id: plan
+        run: |
+          set +e
+          terraform plan -var-file="$VAR_FILE" -lock-timeout=5m -detailed-exitcode -out=tfplan
+          code=$?
+          set -e
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" -eq 1 ] && exit 1
+          {
+            echo "### Plan: ${{ inputs.environment }}/${{ inputs.region }}"
+            echo '```'
+            terraform show -no-color tfplan | grep -E '^(Plan:|No changes)' || true
+            echo '```'
+            echo '<details><summary>Full plan</summary>'
+            echo
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 2 ] && [ "${{ inputs.fail_on_changes }}" = "true" ]; then
+            echo "::error::Drift detected in ${{ inputs.environment }}/${{ inputs.region }}"
+            exit 2
+          fi
+          exit 0
+
+      # The apply job uses this exact plan, so what was reviewed is what runs.
+      - name: Upload plan
+        if: inputs.action == 'plan' && steps.plan.outputs.exitcode == '2' && !inputs.fail_on_changes
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PLAN_ARTIFACT }}
+          path: tfplan
+          retention-days: 1
+
+      # No artifact means the plan had no changes, so there is nothing to apply.
+      - name: Download plan
+        if: inputs.action == 'apply'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ${{ env.PLAN_ARTIFACT }}
+
+      - name: terraform apply
+        if: inputs.action == 'apply' && hashFiles('tfplan') != ''
+        run: terraform apply -lock-timeout=5m tfplan
+
+      - name: Nothing to apply
+        if: inputs.action == 'apply' && hashFiles('tfplan') == ''
+        run: echo "No changes for ${{ inputs.environment }}/${{ inputs.region }}." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,83 @@
+# Release: every merge to main goes to dev first, then to prod after approval.
+# Each apply uses the plan produced a few minutes earlier in the same run.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.tf"
+      - "environments/**"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/_terraform.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  targets:
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    outputs:
+      dev: ${{ steps.find.outputs.dev }}
+      prod: ${{ steps.find.outputs.prod }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: find
+        run: |
+          for env in dev prod; do
+            regions=$(find "environments/$env" -name '*.tfvars' 2>/dev/null | sort | xargs -r -n1 basename | sed 's/\.tfvars$//' | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            echo "$env=$regions" >> "$GITHUB_OUTPUT"
+          done
+
+  plan-dev:
+    needs: targets
+    strategy:
+      matrix:
+        region: ${{ fromJSON(needs.targets.outputs.dev) }}
+    uses: ./.github/workflows/_terraform.yml
+    with:
+      environment: dev
+      region: ${{ matrix.region }}
+      action: plan
+
+  apply-dev:
+    needs: [targets, plan-dev]
+    strategy:
+      matrix:
+        region: ${{ fromJSON(needs.targets.outputs.dev) }}
+    uses: ./.github/workflows/_terraform.yml
+    with:
+      environment: dev
+      region: ${{ matrix.region }}
+      action: apply
+
+  plan-prod:
+    needs: [targets, apply-dev]
+    strategy:
+      matrix:
+        region: ${{ fromJSON(needs.targets.outputs.prod) }}
+    uses: ./.github/workflows/_terraform.yml
+    with:
+      environment: prod
+      region: ${{ matrix.region }}
+      action: plan
+
+  # The "prod" GitHub environment requires a reviewer, so this waits for approval.
+  apply-prod:
+    needs: [targets, plan-prod]
+    strategy:
+      max-parallel: 1
+      matrix:
+        region: ${{ fromJSON(needs.targets.outputs.prod) }}
+    uses: ./.github/workflows/_terraform.yml
+    with:
+      environment: prod
+      region: ${{ matrix.region }}
+      action: apply

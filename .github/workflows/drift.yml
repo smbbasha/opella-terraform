@@ -1,0 +1,38 @@
+# Nightly check that Azure still matches the code. A non-empty plan fails the run.
+name: drift
+
+on:
+  schedule:
+    - cron: "0 5 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  targets:
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.find.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: find
+        run: |
+          targets=$(find environments -name '*.tfvars' | sort | jq -R -s -c '
+            split("\n") | map(select(length > 0) | split("/")
+            | {environment: .[1], region: (.[2] | rtrimstr(".tfvars"))})')
+          echo "matrix={\"include\":$targets}" >> "$GITHUB_OUTPUT"
+
+  plan:
+    needs: targets
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    uses: ./.github/workflows/_terraform.yml
+    with:
+      environment: ${{ matrix.environment }}
+      region: ${{ matrix.region }}
+      action: plan
+      fail_on_changes: true
