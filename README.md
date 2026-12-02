@@ -347,8 +347,8 @@ reports it, change `vm.size` or the region in the tfvars file.
 
 | Name | Version |
 |------|---------|
-| azurerm | ~> 4.20 |
-| random | ~> 3.6 |
+| azurerm | 4.81.0 |
+| random | 3.9.1 |
 
 ## Modules
 
@@ -363,15 +363,15 @@ reports it, change `vm.size` or the region in the tfvars file.
 
 | Name | Type |
 |------|------|
-| azurerm_application_insights.this | resource |
-| azurerm_log_analytics_workspace.this | resource |
-| azurerm_management_lock.resource_group | resource |
-| azurerm_resource_group.this | resource |
-| azurerm_resource_group_policy_assignment.inherit_tag | resource |
-| azurerm_role_assignment.policy_tag_contributor | resource |
-| azurerm_role_assignment.vm_blob_access | resource |
-| azurerm_role_assignment.web_app_telemetry | resource |
-| random_string.suffix | resource |
+| [azurerm_application_insights.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_insights) | resource |
+| [azurerm_log_analytics_workspace.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/log_analytics_workspace) | resource |
+| [azurerm_management_lock.resource_group](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/management_lock) | resource |
+| [azurerm_resource_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/resource_group) | resource |
+| [azurerm_resource_group_policy_assignment.inherit_tag](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/resource_group_policy_assignment) | resource |
+| [azurerm_role_assignment.policy_tag_contributor](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [azurerm_role_assignment.vm_blob_access](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [azurerm_role_assignment.web_app_telemetry](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [random_string.suffix](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/string) | resource |
 
 ## Inputs
 
@@ -387,10 +387,10 @@ reports it, change `vm.size` or the region in the tfvars file.
 | enable_delete_lock | CanNotDelete lock on the resource group. Use it in prod; it blocks terraform destroy until removed. | `bool` | `false` | no |
 | log_retention_days | Retention for the Log Analytics workspace. | `number` | `30` | no |
 | nat_gateway_enabled | Send outbound traffic through a NAT gateway with a static IP. When off, subnets fall back to Azure's default outbound access. | `bool` | `false` | no |
-| storage | Settings for the blob storage account. | `object({ replication_type = optional(string, "LRS"), containers = optional(set(string), ["data"]), soft_delete_days = optional(number, 7) })` | `{}` | no |
-| vm | Settings for the workload VM. | `object({ size = optional(string, "Standard_B1s"), zone = optional(string), admin_username = optional(string, "azureuser"), os_disk = optional(object({ storage_account_type = optional(string, "Premium_LRS"), size_gb = optional(number, 64) }), {}), auto_shutdown = optional(object({ enabled = optional(bool, true), time = optional(string, "1900"), timezone = optional(string, "UTC") }), {}) })` | `{}` | no |
+| storage | Settings for the blob storage account. | ```object({ replication_type = optional(string, "LRS") containers = optional(set(string), ["data"]) soft_delete_days = optional(number, 7) })``` | `{}` | no |
+| vm | Settings for the workload VM. | ```object({ size = optional(string, "Standard_B1s") zone = optional(string) admin_username = optional(string, "azureuser") os_disk = optional(object({ storage_account_type = optional(string, "Premium_LRS") size_gb = optional(number, 64) }), {}) auto_shutdown = optional(object({ enabled = optional(bool, true) time = optional(string, "1900") timezone = optional(string, "UTC") }), {}) })``` | `{}` | no |
 | vm_admin_principal_ids | Entra users or groups allowed to sign in to the VM as admin. | `set(string)` | `[]` | no |
-| web_app | Optional private Linux App Service with VNet integration. Off by default. | `object({ enabled = optional(bool, false), sku_name = optional(string, "B1"), worker_count = optional(number, 1), zone_balancing_enabled = optional(bool, false), health_check_path = optional(string, "/healthz"), app_settings = optional(map(string), {}), application_stack = optional(object({ python_version = optional(string), node_version = optional(string), dotnet_version = optional(string), docker_image_name = optional(string), docker_registry_url = optional(string) }), { python_version = "3.12" }) })` | `{}` | no |
+| web_app | Optional private Linux App Service with VNet integration. Off by default. | ```object({ enabled = optional(bool, false) sku_name = optional(string, "B1") worker_count = optional(number, 1) zone_balancing_enabled = optional(bool, false) health_check_path = optional(string, "/healthz") app_settings = optional(map(string), {}) application_stack = optional(object({ python_version = optional(string) node_version = optional(string) dotnet_version = optional(string) docker_image_name = optional(string) docker_registry_url = optional(string) }), { python_version = "3.12" }) })``` | `{}` | no |
 | workload | Short workload name used in every resource name. | `string` | `"opella"` | no |
 
 ## Outputs
