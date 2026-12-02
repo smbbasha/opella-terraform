@@ -28,7 +28,7 @@ jobs:
       dev: ${{ steps.find.outputs.dev }}
       prod: ${{ steps.find.outputs.prod }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: find
         run: |
           for env in dev prod; do
