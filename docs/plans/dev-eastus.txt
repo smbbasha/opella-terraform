@@ -678,7 +678,7 @@ Terraform will perform the following actions:
       + public_ip_addresses                                    = (known after apply)
       + resource_group_name                                    = "rg-opella-dev-eus"
       + secure_boot_enabled                                    = true
-      + size                                                   = "Standard_B1s"
+      + size                                                   = "Standard_D2as_v4"
       + tags                                                   = {
           + "cost-center" = "cc-1001"
           + "environment" = "dev"

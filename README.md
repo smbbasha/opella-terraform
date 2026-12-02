@@ -30,6 +30,7 @@ flowchart LR
 | Plan output | [dev/eastus](docs/plans/dev-eastus.txt) (27 to add), [prod/eastus](docs/plans/prod-eastus.txt) (31 to add) |
 | VNet module | [modules/network](modules/network) - 8 tests, generated docs |
 | Pipeline | [.github/workflows](.github/workflows) - CI, deploy (dev then prod with approval), nightly drift check |
+| Live test | dev deployed to Azure, verified and destroyed - [results](#tested-on-azure) |
 
 ## How this answers the brief
 
@@ -206,6 +207,28 @@ Checkov runs clean. The few checks that don't fit (for example customer-managed
 keys, or encryption at host, which needs a subscription feature flag) are skipped
 inline next to the resource, each with its reason.
 
+## Tested on Azure
+
+Besides the mocked tests, dev was applied from this repo to a real subscription
+(East US), checked, and destroyed again:
+
+| Check | Result |
+|---|---|
+| `terraform apply` (dev/eastus) | 27 resources created |
+| VM | running (`Standard_D2as_v4`), **0 public IPs**, password login disabled |
+| Trusted Launch / Entra login | Secure Boot + vTPM on; `AADSSHLoginForLinux` provisioned |
+| Storage settings | public network access disabled, shared keys disabled, TLS 1.2, no anonymous access |
+| Blob endpoint from the internet | **HTTP 403** |
+| Private endpoint + DNS | connection approved; `<account>.blob.core.windows.net` resolves to `10.10.1.4` inside the VNet |
+| VM → Blob, managed identity, no keys | from the VM: upload **201**, read-back returned the content |
+| Tags and policy | all six tags on the resource group; three tag-inheritance policy assignments |
+| Drift | a second `terraform plan` right after apply: **no changes** |
+| `terraform destroy` | 27 resources destroyed, nothing left behind |
+
+The VM-to-storage check ran on the VM through `az vm run-command`: it took a
+token from the instance metadata endpoint for the VM's managed identity, then
+wrote and read a blob over the private endpoint.
+
 ## Pipeline and release lifecycle
 
 ```mermaid
@@ -320,17 +343,45 @@ All tests use `mock_provider`, so they run in seconds, in CI, with no Azure acco
 
 ## Cost and free tier
 
-Dev is designed around the Azure free tier: a B1s VM with a 64 GB P6 disk (both
-covered by the 12-month free services), LRS storage, no NAT gateway and
-auto-shutdown at 19:00 UTC. The private endpoint (about US$7 a month) and Log
-Analytics ingestion are the only regular charges.
+Dev is kept cheap: LRS storage, no NAT gateway, a 64 GB P6 disk and auto-shutdown
+at 19:00 UTC. Prod is sized for production (a zonal VM, ZRS storage, NAT gateway).
 
-Prod is sized for production instead (D2s_v5 in a zone, ZRS storage, NAT gateway)
-and costs accordingly.
+### B-series is not available on this subscription
 
-Free-trial subscriptions are sometimes not allowed some VM sizes in some regions
-(Azure returns `NotAvailableForSubscription`). The plan still succeeds. If apply
-reports it, change `vm.size` or the region in the tfvars file.
+The plan was to run dev on **Standard_B1s**, the VM size included in the Azure
+free tier. On the free-trial subscription used to build this, Azure doesn't
+offer **any** B-series size in East US:
+
+```
+$ az vm list-skus --location eastus --size Standard_B --all     --query "[].{size:name, restriction:restrictions[0].reasonCode}" -o table
+Size                 Restriction
+-------------------  ---------------------------
+Standard_B1s         NotAvailableForSubscription
+Standard_B1ms        NotAvailableForSubscription
+Standard_B2s         NotAvailableForSubscription
+Standard_B2ats_v2    NotAvailableForSubscription
+Standard_B2pts_v2    NotAvailableForSubscription
+...
+```
+
+The same applies to Dv5, so the sizes in the tfvars files come from the list
+the subscription *is* allowed to use, and have quota:
+
+| Environment | Size | vCPU / RAM | Why |
+|---|---|---|---|
+| dev | `Standard_D2as_v4` | 2 / 8 GB | smallest available x86 size with Premium SSD and Trusted Launch |
+| prod | `Standard_D2s_v4` | 2 / 8 GB | available in all three zones; Dv5 is restricted |
+
+It's a one-line change per environment (`vm.size`). On a pay-as-you-go
+subscription, B1s or B2ats_v2 in dev would bring the VM back into the free tier.
+To check a subscription before applying:
+
+```bash
+az vm list-skus --location eastus --resource-type virtualMachines --all   --query "[?restrictions==\`[]\`].name" -o tsv
+```
+
+Regular costs in dev, apart from the VM: the private endpoint (about US$7 a
+month) and Log Analytics ingestion.
 
 ## Reference
 

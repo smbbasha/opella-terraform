@@ -10,11 +10,13 @@ tags = {
   cost-center = "cc-1001"
 }
 
-# Default outbound access instead of a NAT gateway keeps dev free.
+# Default outbound access instead of a NAT gateway keeps dev cheap.
 nat_gateway_enabled = false
 
+# B-series (incl. the free-tier B1s) is not offered to this subscription in
+# eastus (NotAvailableForSubscription), so dev uses the smallest D-series that is.
 vm = {
-  size = "Standard_B1s"
+  size = "Standard_D2as_v4"
   auto_shutdown = {
     enabled = true
     time    = "1900"

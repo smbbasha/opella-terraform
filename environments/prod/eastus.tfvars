@@ -13,7 +13,7 @@ tags = {
 nat_gateway_enabled = true
 
 vm = {
-  size = "Standard_D2s_v5"
+  size = "Standard_D2s_v4" # Dv5 is not offered to this subscription in eastus
   zone = "1"
   auto_shutdown = {
     enabled = false
