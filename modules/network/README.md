@@ -75,31 +75,31 @@ invalid CIDRs and unknown options.
 | Name | Version |
 |------|---------|
 | terraform | >= 1.6.0 |
-| azurerm | >= 4.20, < 5.0 |
+| azurerm | >= 4.20, < 5.16 |
 
 ## Providers
 
 | Name | Version |
 |------|---------|
-| azurerm | >= 4.20, < 5.0 |
+| azurerm | >= 4.20, < 5.16 |
 
 ## Resources
 
 | Name | Type |
 |------|------|
-| azurerm_nat_gateway.this | resource |
-| azurerm_nat_gateway_public_ip_association.this | resource |
-| azurerm_network_security_group.this | resource |
-| azurerm_network_watcher_flow_log.this | resource |
-| azurerm_private_dns_zone.this | resource |
-| azurerm_private_dns_zone_virtual_network_link.this | resource |
-| azurerm_public_ip.nat | resource |
-| azurerm_route_table.this | resource |
-| azurerm_subnet.this | resource |
-| azurerm_subnet_nat_gateway_association.this | resource |
-| azurerm_subnet_network_security_group_association.this | resource |
-| azurerm_subnet_route_table_association.this | resource |
-| azurerm_virtual_network.this | resource |
+| [azurerm_nat_gateway.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/nat_gateway) | resource |
+| [azurerm_nat_gateway_public_ip_association.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/nat_gateway_public_ip_association) | resource |
+| [azurerm_network_security_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/network_security_group) | resource |
+| [azurerm_network_watcher_flow_log.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/network_watcher_flow_log) | resource |
+| [azurerm_private_dns_zone.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_dns_zone) | resource |
+| [azurerm_private_dns_zone_virtual_network_link.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_dns_zone_virtual_network_link) | resource |
+| [azurerm_public_ip.nat](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/public_ip) | resource |
+| [azurerm_route_table.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/route_table) | resource |
+| [azurerm_subnet.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet) | resource |
+| [azurerm_subnet_nat_gateway_association.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet_nat_gateway_association) | resource |
+| [azurerm_subnet_network_security_group_association.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet_network_security_group_association) | resource |
+| [azurerm_subnet_route_table_association.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet_route_table_association) | resource |
+| [azurerm_virtual_network.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/virtual_network) | resource |
 
 ## Inputs
 
@@ -109,13 +109,13 @@ invalid CIDRs and unknown options.
 | location | Azure region, e.g. eastus. | `string` | n/a | yes |
 | name | Name of the virtual network, e.g. vnet-opella-dev-eus. | `string` | n/a | yes |
 | resource_group_name | Resource group for every resource in this module. | `string` | n/a | yes |
-| subnets | Subnets keyed by role (the key is what callers use to look up IDs in the outputs). Every subnet gets its own NSG built from security_rules, keyed by rule name. attach_nat_gateway / attach_route_table connect the subnet to the optional NAT gateway and route table created by this module. | `map(object({ name = string, address_prefix = string, service_endpoints = optional(list(string), []), private_endpoint_network_policies = optional(string, "Enabled"), default_outbound_access_enabled = optional(bool, false), attach_nat_gateway = optional(bool, false), attach_route_table = optional(bool, false), delegation = optional(object({ name = string, service = string, actions = list(string) })), security_rules = optional(map(object({ priority = number, direction = string, access = string, protocol = string, source_address_prefix = optional(string), source_address_prefixes = optional(list(string)), source_port_range = optional(string, "*"), destination_address_prefix = optional(string), destination_address_prefixes = optional(list(string)), destination_port_range = optional(string), destination_port_ranges = optional(list(string)), description = optional(string) })), {}) }))` | n/a | yes |
+| subnets | Subnets keyed by role (the key is what callers use to look up IDs in the outputs). Every subnet gets its own NSG built from security_rules, keyed by rule name. attach_nat_gateway / attach_route_table connect the subnet to the optional NAT gateway and route table created by this module. | ```map(object({ name = string address_prefix = string service_endpoints = optional(list(string), []) private_endpoint_network_policies = optional(string, "Enabled") default_outbound_access_enabled = optional(bool, false) attach_nat_gateway = optional(bool, false) attach_route_table = optional(bool, false) delegation = optional(object({ name = string service = string actions = list(string) })) security_rules = optional(map(object({ priority = number direction = string access = string protocol = string source_address_prefix = optional(string) source_address_prefixes = optional(list(string)) source_port_range = optional(string, "*") destination_address_prefix = optional(string) destination_address_prefixes = optional(list(string)) destination_port_range = optional(string) destination_port_ranges = optional(list(string)) description = optional(string) })), {}) }))``` | n/a | yes |
 | ddos_protection_plan_id | ID of an existing DDoS Network Protection plan. Plans are expensive and usually shared at org level, so this module only links to one. | `string` | `null` | no |
 | dns_servers | Custom DNS servers. Leave empty to use Azure-provided DNS. | `list(string)` | `[]` | no |
 | encryption_enforcement | Turn on VNet encryption. AllowUnencrypted or DropUnencrypted; null leaves it off. Needs VM sizes that support it. | `string` | `null` | no |
-| flow_log | Optional VNet flow logs (the successor to NSG flow logs), with optional Traffic Analytics. | `object({ network_watcher_name = string, network_watcher_resource_group_name = string, storage_account_id = string, retention_days = optional(number, 90), traffic_analytics = optional(object({ workspace_id = string, workspace_region = string, workspace_resource_id = string, interval_in_minutes = optional(number, 10) })) })` | `null` | no |
+| flow_log | Optional VNet flow logs (the successor to NSG flow logs), with optional Traffic Analytics. | ```object({ network_watcher_name = string network_watcher_resource_group_name = string storage_account_id = string retention_days = optional(number, 90) traffic_analytics = optional(object({ workspace_id = string workspace_region = string workspace_resource_id = string interval_in_minutes = optional(number, 10) })) })``` | `null` | no |
 | private_dns_zones | Private DNS zones to create and link to this VNet, e.g. privatelink.blob.core.windows.net. | `set(string)` | `[]` | no |
-| route_table | Optional route table for subnets with attach_route_table = true, e.g. to force egress through a firewall. | `object({ bgp_route_propagation_enabled = optional(bool, false), routes = map(object({ address_prefix = string, next_hop_type = string, next_hop_in_ip_address = optional(string) })) })` | `null` | no |
+| route_table | Optional route table for subnets with attach_route_table = true, e.g. to force egress through a firewall. | ```object({ bgp_route_propagation_enabled = optional(bool, false) routes = map(object({ address_prefix = string next_hop_type = string next_hop_in_ip_address = optional(string) })) })``` | `null` | no |
 | tags | Tags applied to every resource in this module. | `map(string)` | `{}` | no |
 
 ## Outputs

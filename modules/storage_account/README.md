@@ -33,22 +33,22 @@ Tests: `terraform init -backend=false && terraform test`
 | Name | Version |
 |------|---------|
 | terraform | >= 1.6.0 |
-| azurerm | >= 4.20, < 5.0 |
+| azurerm | >= 4.20, < 5.16 |
 
 ## Providers
 
 | Name | Version |
 |------|---------|
-| azurerm | >= 4.20, < 5.0 |
+| azurerm | >= 4.20, < 5.16 |
 
 ## Resources
 
 | Name | Type |
 |------|------|
-| azurerm_monitor_diagnostic_setting.blob | resource |
-| azurerm_private_endpoint.blob | resource |
-| azurerm_storage_account.this | resource |
-| azurerm_storage_container.this | resource |
+| [azurerm_monitor_diagnostic_setting.blob](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_diagnostic_setting) | resource |
+| [azurerm_private_endpoint.blob](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_endpoint) | resource |
+| [azurerm_storage_account.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_account) | resource |
+| [azurerm_storage_container.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_container) | resource |
 
 ## Inputs
 
@@ -58,8 +58,8 @@ Tests: `terraform init -backend=false && terraform test`
 | name | Storage account name: 3-24 lowercase letters and digits, globally unique. | `string` | n/a | yes |
 | resource_group_name | Resource group for every resource in this module. | `string` | n/a | yes |
 | containers | Private blob containers to create. | `set(string)` | `[]` | no |
-| diagnostics | Send blob read/write/delete logs to this Log Analytics workspace. Null skips diagnostics. | `object({ log_analytics_workspace_id = string })` | `null` | no |
-| private_endpoint | Private endpoint for the blob service. Leave null only if public access is handled some other way. | `object({ subnet_id = string, private_dns_zone_ids = list(string) })` | `null` | no |
+| diagnostics | Send blob read/write/delete logs to this Log Analytics workspace. Null skips diagnostics. | ```object({ log_analytics_workspace_id = string })``` | `null` | no |
+| private_endpoint | Private endpoint for the blob service. Leave null only if public access is handled some other way. | ```object({ subnet_id = string private_dns_zone_ids = list(string) })``` | `null` | no |
 | replication_type | Redundancy. LRS is enough for dev; use ZRS or GZRS in prod. | `string` | `"LRS"` | no |
 | soft_delete_days | How long deleted blobs and containers can be recovered. | `number` | `7` | no |
 | tags | Tags applied to every resource in this module. | `map(string)` | `{}` | no |
