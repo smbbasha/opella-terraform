@@ -40,11 +40,11 @@ Tests: `terraform init -backend=false && terraform test`
 
 | Name | Type |
 |------|------|
-| azurerm_dev_test_global_vm_shutdown_schedule.this | resource |
-| azurerm_linux_virtual_machine.this | resource |
-| azurerm_network_interface.this | resource |
-| azurerm_role_assignment.admin_login | resource |
-| azurerm_virtual_machine_extension.entra_login | resource |
+| [azurerm_dev_test_global_vm_shutdown_schedule.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/dev_test_global_vm_shutdown_schedule) | resource |
+| [azurerm_linux_virtual_machine.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_virtual_machine) | resource |
+| [azurerm_network_interface.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/network_interface) | resource |
+| [azurerm_role_assignment.admin_login](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [azurerm_virtual_machine_extension.entra_login](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/virtual_machine_extension) | resource |
 
 ## Inputs
 
@@ -57,11 +57,11 @@ Tests: `terraform init -backend=false && terraform test`
 | subnet_id | Subnet for the VM's NIC. The VM never gets a public IP. | `string` | n/a | yes |
 | admin_principal_ids | Entra object IDs (users or groups) given 'Virtual Machine Administrator Login' on this VM. | `set(string)` | `[]` | no |
 | admin_username | Local admin user. Only SSH keys are accepted; password login is disabled. | `string` | `"azureuser"` | no |
-| auto_shutdown | Shut the VM down every day at a fixed time. Saves money in dev; set enabled = false in prod. | `object({ enabled = optional(bool, true), time = optional(string, "1900"), timezone = optional(string, "UTC") })` | `{}` | no |
+| auto_shutdown | Shut the VM down every day at a fixed time. Saves money in dev; set enabled = false in prod. | ```object({ enabled = optional(bool, true) time = optional(string, "1900") timezone = optional(string, "UTC") })``` | `{}` | no |
 | entra_login_enabled | Install the Entra ID SSH login extension so people sign in with their Entra account instead of shared keys. | `bool` | `true` | no |
-| os_disk | OS disk settings. 64 GB Premium SSD matches the free-tier P6 allowance. | `object({ storage_account_type = optional(string, "Premium_LRS"), size_gb = optional(number, 64) })` | `{}` | no |
+| os_disk | OS disk settings. 64 GB Premium SSD matches the free-tier P6 allowance. | ```object({ storage_account_type = optional(string, "Premium_LRS") size_gb = optional(number, 64) })``` | `{}` | no |
 | size | VM size. Standard_B1s is free-tier eligible where the subscription allows it. | `string` | `"Standard_B1s"` | no |
-| source_image | Marketplace image. | `object({ publisher = string, offer = string, sku = string, version = string })` | `{ publisher = "Canonical", offer = "ubuntu-24_04-lts", sku = "server", version = "latest" }` | no |
+| source_image | Marketplace image. | ```object({ publisher = string offer = string sku = string version = string })``` | ```{ "offer": "ubuntu-24_04-lts", "publisher": "Canonical", "sku": "server", "version": "latest" }``` | no |
 | tags | Tags applied to every resource in this module. | `map(string)` | `{}` | no |
 | zone | Availability zone (1, 2 or 3). Null lets Azure choose. | `string` | `null` | no |
 
